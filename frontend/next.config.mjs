@@ -1,10 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    turbo: {
-      root: '/Users/apriori/crowdfunding-protocol/frontend'
-    }
-  },
   // GitHub Pages deployment configuration
   output: 'export',
   trailingSlash: true,
@@ -27,6 +22,8 @@ const nextConfig = {
       },
     ],
   },
+  // Configure Turbopack for Next.js 16
+  turbopack: {},
   // Enable Web3 support
   webpack: (config) => {
     config.externals.push('pino-pretty', 'lokijs', 'encoding');
@@ -35,10 +32,6 @@ const nextConfig = {
   // Production optimizations
   compress: true,
   poweredByHeader: false,
-  // Environment variables for production
-  env: {
-    CUSTOM_KEY: 'value',
-  },
 };
 
 export default nextConfig;
