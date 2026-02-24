@@ -7,6 +7,7 @@ import { useAccount } from 'wagmi';
 import { CampaignData } from '@/types/contracts';
 import { formatCurrency, parseEtherSafe, formatEtherSafe } from '@/lib/utils';
 import { useAppStore } from '@/store';
+import { useCampaignActions } from '@/hooks/useCampaignActions';
 
 interface ContributeModalProps {
   campaign: CampaignData;
@@ -16,6 +17,7 @@ interface ContributeModalProps {
 export function ContributeModal({ campaign, onClose }: ContributeModalProps) {
   const { address, isConnected } = useAccount();
   const { addNotification } = useAppStore();
+  const { contribute, loading: contractLoading } = useCampaignActions();
   
   const [contributionAmount, setContributionAmount] = useState('1.0');
   const [selectedRewardTier, setSelectedRewardTier] = useState<number | null>(null);
@@ -39,22 +41,18 @@ export function ContributeModal({ campaign, onClose }: ContributeModalProps) {
     setIsContributing(true);
     
     try {
-      // Simulate transaction delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      addNotification({
-        type: 'success',
-        title: 'Contribution Successful!',
-        message: `Successfully contributed ${contributionAmount} ETH to the campaign.`,
+      const success = await contribute({
+        campaignId: campaign.id,
+        amount: parsedAmount,
+        rewardTier: selectedRewardTier ? BigInt(selectedRewardTier) : undefined,
       });
       
-      onClose();
+      if (success) {
+        onClose();
+      }
     } catch (error) {
-      addNotification({
-        type: 'error',
-        title: 'Contribution Failed',
-        message: 'Please try again or check your wallet.',
-      });
+      console.error('Contribution error:', error);
+      // Error handling is done in the hook
     } finally {
       setIsContributing(false);
     }

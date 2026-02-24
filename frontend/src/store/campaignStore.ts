@@ -15,6 +15,7 @@ interface CampaignState {
   // Core Data
   campaigns: Map<string, CampaignData>;
   selectedCampaign: string | null;
+  realDataLoaded: boolean;
   
   // UI State
   loading: {
@@ -35,6 +36,7 @@ interface CampaignState {
   setLoading: (type: keyof CampaignState['loading'], loading: boolean) => void;
   updateFilters: (filters: Partial<CampaignFilters>) => void;
   setSearchQuery: (query: string) => void;
+  setRealDataLoaded: (loaded: boolean) => void;
   
   // Computed
   filteredCampaigns: () => CampaignData[];
@@ -49,6 +51,7 @@ export const useCampaignStore = create<CampaignState>()(
         // Initial state
         campaigns: new Map(),
         selectedCampaign: null,
+        realDataLoaded: false,
         loading: {
           campaigns: false,
           creating: false,
@@ -96,6 +99,10 @@ export const useCampaignStore = create<CampaignState>()(
         
         setSearchQuery: (query) => set((state) => {
           state.searchQuery = query;
+        }),
+
+        setRealDataLoaded: (loaded) => set((state) => {
+          state.realDataLoaded = loaded;
         }),
         
         // Computed getters

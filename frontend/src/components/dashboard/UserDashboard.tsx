@@ -15,6 +15,7 @@ import { useUserStore, useCampaignStore } from '@/store';
 import { formatCurrency, formatTimeRemaining, truncateAddress } from '@/lib/utils';
 import { parseEther } from 'viem';
 import Link from 'next/link';
+import { useUserData } from '@/hooks/useUserData';
 
 // Mock user portfolio data
 const mockPortfolioData = {
@@ -73,24 +74,24 @@ const mockContributions = [
 
 export function UserDashboard() {
   const { address, isConnected } = useAccount();
-  const { portfolio, updatePortfolio } = useUserStore();
+  const { portfolio: storePortfolio, updatePortfolio } = useUserStore();
+  const { portfolio: realPortfolio, contributions, loading: userDataLoading, claimRefunds } = useUserData();
   const [loading, setLoading] = useState(true);
 
+  // Use real data if available, otherwise fall back to store/mock data
+  const portfolio = realPortfolio || storePortfolio;
+
   useEffect(() => {
-    if (isConnected && address) {
-      // Simulate loading user data
-      const loadUserData = async () => {
-        setLoading(true);
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        updatePortfolio(mockPortfolioData);
-        setLoading(false);
-      };
-      
-      loadUserData();
-    } else {
+    // Update loading state based on user data loading
+    setLoading(userDataLoading);
+    
+    // If we have real portfolio data, update the store
+    if (realPortfolio && !userDataLoading) {
+      updatePortfolio(realPortfolio);
+    } else if (!isConnected) {
       setLoading(false);
     }
-  }, [isConnected, address, updatePortfolio]);
+  }, [isConnected, address, realPortfolio, userDataLoading, updatePortfolio]);
 
   if (!isConnected) {
     return (
@@ -212,7 +213,10 @@ export function UserDashboard() {
                 </p>
               </div>
             </div>
-            <button className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700">
+            <button 
+              onClick={claimRefunds}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700"
+            >
               Claim Now
             </button>
           </div>

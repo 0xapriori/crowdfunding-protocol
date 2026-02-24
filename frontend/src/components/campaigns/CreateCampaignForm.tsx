@@ -12,6 +12,7 @@ import {
 import { useAppStore } from '@/store';
 import { CAMPAIGN_CATEGORIES, parseEtherSafe, formatCurrency, validateCampaignForm } from '@/lib/utils';
 import { BonusType } from '@/types/contracts';
+import { useCampaignActions } from '@/hooks/useCampaignActions';
 
 interface RewardTier {
   title: string;
@@ -25,6 +26,7 @@ export function CreateCampaignForm() {
   const router = useRouter();
   const { address, isConnected } = useAccount();
   const { addNotification } = useAppStore();
+  const { createCampaign, loading: contractLoading } = useCampaignActions();
 
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
@@ -114,23 +116,44 @@ export function CreateCampaignForm() {
     setIsSubmitting(true);
     
     try {
-      // Simulate campaign creation
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      // Prepare campaign parameters
+      const campaignParams = {
+        title: formData.title,
+        description: formData.description,
+        category: formData.category,
+        fundingGoal: parseEtherSafe(formData.fundingGoal) || 0n,
+        deadline: BigInt(new Date(formData.deadline).getTime() / 1000),
+        bonusType: formData.bonusType,
+        bonusRate: BigInt(Math.floor((parseFloat(formData.bonusRate) || 0) * 100)), // Convert to basis points
+        minContribution: parseEtherSafe(formData.minContribution) || 0n,
+        maxContribution: parseEtherSafe(formData.maxContribution) || 0n,
+        autoContribution: parseEtherSafe(formData.autoContribution) || 0n,
+        website: formData.website,
+        social: {
+          twitter: formData.twitter,
+          discord: formData.discord,
+          telegram: formData.telegram,
+        },
+        rewards: rewardTiers.map((tier, index) => ({
+          id: index,
+          title: tier.title,
+          description: tier.description,
+          minimumContribution: parseEtherSafe(tier.minimumContribution) || 0n,
+          maxBackers: tier.maxBackers ? parseInt(tier.maxBackers) : undefined,
+          estimatedDelivery: tier.estimatedDelivery,
+        })),
+      };
+
+      // Create campaign using real contract
+      const campaignId = await createCampaign(campaignParams);
       
-      addNotification({
-        type: 'success',
-        title: 'Campaign Created!',
-        message: 'Your campaign has been successfully created and is now live.',
-      });
-      
-      // Redirect to campaigns page
-      router.push('/campaigns');
+      if (campaignId) {
+        // Redirect to the new campaign page
+        router.push(`/campaigns/${campaignId}`);
+      }
     } catch (error) {
-      addNotification({
-        type: 'error',
-        title: 'Creation Failed',
-        message: 'Failed to create campaign. Please try again.',
-      });
+      console.error('Campaign creation error:', error);
+      // Error handling is done in the hook
     } finally {
       setIsSubmitting(false);
     }
